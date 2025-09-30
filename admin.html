@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Tracking Management</title>
+  <link rel="stylesheet" href="style.css"> <!-- Reuse your main site styles -->
+  <style>
+    main {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    h2, h3 { color: #c00; margin-bottom: 15px; }
+    form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+    form input, form button {
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    form input:focus {
+      outline: none;
+      border-color: #c00;
+      box-shadow: 0 0 4px rgba(204,0,0,0.5);
+    }
+    form button {
+      grid-column: span 2;
+      background: #c00;
+      color: #fff;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    form button:hover { background: #900; }
+    .record {
+      background: #fafafa;
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .record strong { color: #c00; }
+    .actions { margin-top: 10px; }
+    .actions button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 8px;
+      font-size: 13px;
+    }
+    .edit-btn { background: #007bff; color: #fff; }
+    .edit-btn:hover { background: #0056b3; }
+    .delete-btn { background: #dc3545; color: #fff; }
+    .delete-btn:hover { background: #a71d2a; }
+  </style>
+</head>
+<body>
+  <!-- 🔹 Shared Header -->
+  <header>
+    <div class="logo">
+      <img src="assets/logo.png" alt="RoyalMail Logo" style="height:40px;">
+    </div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+      <a href="admin.html" class="active">Admin</a>
+    </nav>
+  </header>
+
+  <!-- 🔹 Admin Content -->
+  <main>
+    <h2>Add / Update Tracking</h2>
+    <form id="trackingForm">
+      <input type="text" id="trackingNumber" placeholder="Tracking Number" required>
+      <input type="text" id="name" placeholder="Name">
+      <input type="text" id="address" placeholder="Address">
+      <input type="email" id="email" placeholder="Email">
+      <input type="text" id="from" placeholder="From">
+      <input type="text" id="deliveryDate" placeholder="Delivery Date (e.g. 2025-10-05)">
+      <input type="text" id="status" placeholder="Status (e.g. In Transit)">
+      <button type="submit">Save / Update</button>
+    </form>
+
+    <h3>Saved Records</h3>
+    <div id="records"></div>
+  </main>
+
+  <!-- 🔹 Shared Footer -->
+  <footer>
+    <p>&copy; 2025 RoyalMail Clone | 
+      <a href="terms.html">Terms & Conditions</a> | 
+      <a href="contact.html">Support</a>
+    </p>
+    <div class="socials">
+      <a href="#"><img src="assets/facebook.png" alt="Facebook"></a>
+      <a href="#"><img src="assets/instagram.png" alt="Instagram"></a>
+      <a href="#"><img src="assets/x.png" alt="X"></a>
+    </div>
+  </footer>
+
+  <!-- 🔹 Firebase Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDocs, collection, deleteDoc, getDoc } 
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // ✅ Replace with your Firebase config
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // Init Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const form = document.getElementById("trackingForm");
+    const recordsDiv = document.getElementById("records");
+
+    // 🔹 Save or Update
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const trackingNumber = document.getElementById("trackingNumber").value.trim();
+      const data = {
+        name: document.getElementById("name").value,
+        address: document.getElementById("address").value,
+        email: document.getElementById("email").value,
+        from: document.getElementById("from").value,
+        deliveryDate: document.getElementById("deliveryDate").value,
+        status: document.getElementById("status").value
+      };
+      await setDoc(doc(db, "tracking", trackingNumber), data);
+      alert("Tracking info saved!");
+      form.reset();
+      loadRecords();
+    });
+
+    // 🔹 Load Records
+    async function loadRecords() {
+      recordsDiv.innerHTML = "";
+      const snapshot = await getDocs(collection(db, "tracking"));
+      snapshot.forEach(docSnap => {
+        const record = docSnap.data();
+        const div = document.createElement("div");
+        div.className = "record";
+        div.innerHTML = `
+          <p><strong>${docSnap.id}</strong></p>
+          <p>Name: ${record.name || ""}</p>
+          <p>Address: ${record.address || ""}</p>
+          <p>Email: ${record.email || ""}</p>
+          <p>From: ${record.from || ""}</p>
+          <p>Delivery Date: ${record.deliveryDate || ""}</p>
+          <p>Status: ${record.status || ""}</p>
+          <div class="actions">
+            <button class="edit-btn" data-id="${docSnap.id}">Edit</button>
+            <button class="delete-btn" data-id="${docSnap.id}">Delete</button>
+          </div>
+        `;
+        recordsDiv.appendChild(div);
+      });
+
+      // Edit
+      document.querySelectorAll(".edit-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          const docRef = doc(db, "tracking", id);
+          const docSnap = await getDoc(docRef);
+          if (docSnap.exists()) {
+            const d = docSnap.data();
+            document.getElementById("trackingNumber").value = id;
+            document.getElementById("name").value = d.name || "";
+            document.getElementById("address").value = d.address || "";
+            document.getElementById("email").value = d.email || "";
+            document.getElementById("from").value = d.from || "";
+            document.getElementById("deliveryDate").value = d.deliveryDate || "";
+            document.getElementById("status").value = d.status || "";
+            window.scrollTo(0, 0);
+          }
+        });
+      });
+
+      // Delete
+      document.querySelectorAll(".delete-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          if (confirm("Delete this record?")) {
+            await deleteDoc(doc(db, "tracking", id));
+            loadRecords();
+          }
+        });
+      });
+    }
+
+    loadRecords();
+  </script>
+</body>
+</html>
